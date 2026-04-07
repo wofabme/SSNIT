@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SSNIT Performance & Annual Review</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            blue: '#003b70',    // SSNIT deep corporate blue
+                            yellow: '#fdb913',  // SSNIT yellow/gold
+                            light: '#f8fafc',   // Light gray background
+                            text: '#334155',    // Slate 700 for readable text
+                            border: '#e2e8f0'   // Slate 200 for soft borders
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        heading: ['Arial', 'Helvetica', 'sans-serif'] // Corporate feel
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        body {
+            background-color: #f8fafc;
+            color: #334155;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Robust Chart Container as required */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 900px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 380px;
+            max-height: 450px;
+            background: #ffffff;
+            border-radius: 0.5rem;
+            padding: 1.25rem;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+
+        @media (max-width: 768px) {
+            .chart-container {
+                height: 320px;
+                max-height: 380px;
+                padding: 0.75rem;
+            }
+        }
+
+        .tab-btn {
+            transition: all 0.2s ease-in-out;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab-btn.active {
+            border-bottom-color: #fdb913;
+            color: #003b70;
+            font-weight: 600;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.4s ease-in forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .kpi-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+            border-top: 4px solid #e2e8f0;
+        }
+        
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            border-top-color: #fdb913;
+        }
+    </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col">
+
+    <!-- Chosen Palette: Corporate Blue (#003b70), Vibrant Yellow (#fdb913), Light Slate Grays for layout. Matches SSNIT branding identity. -->
+    <!-- Application Structure Plan: Corporate Dashboard architecture. Divided into 4 pillars: Executive Summary (KPIs), Fund Dynamics (Cash flow over time), Member Demographics (Age distribution), and Investment Portfolio (Asset allocation). This structure allows stakeholders, contributors, and the public to quickly assess the Trust's health, understand demographic risks/opportunities, and view how their contributions are being invested. -->
+    <!-- Visualization & Content Choices: 
+         1. Summary -> Goal: Inform -> Viz: KPI Cards with top-border highlights -> Interaction: Hover lift -> Justification: Immediate vital signs of the Trust -> HTML/CSS.
+         2. Fund Dynamics -> Goal: Compare/Change -> Viz: Mixed Bar/Line Chart -> Interaction: Tooltips -> Justification: Compares Contributions (Bar) vs Benefits Paid (Bar) and Net Cashflow (Line) simultaneously over 5 years -> Chart.js.
+         3. Demographics -> Goal: Organize/Distribution -> Viz: Bar Chart -> Interaction: Hover values -> Justification: Best for showing the shape of the contributing workforce vs aging population -> Chart.js.
+         4. Investment Portfolio -> Goal: Proportions/Relationships -> Viz: Donut Chart -> Interaction: Click segments to reveal asset performance text -> Justification: Breaks down the GH¢62.5B AUM, linking numerical allocations to strategic qualitative insights -> Chart.js + Vanilla JS. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <header class="bg-white border-b border-brand-border sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row justify-between items-center py-4 md:py-6">
+                <div class="flex items-center mb-4 md:mb-0">
+                    <!-- Text-based logo representation -->
+                    <div class="w-10 h-10 bg-brand-blue rounded flex items-center justify-center text-brand-yellow font-bold text-xl mr-3 border-2 border-brand-yellow">
+                        S
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-heading font-bold text-brand-blue leading-tight tracking-tight">SSNIT Performance Dashboard</h1>
+                        <p class="text-xs text-brand-text font-medium uppercase tracking-widest mt-1">Social Security and National Insurance Trust</p>
+                    </div>
+                </div>
+                <nav class="flex space-x-1 md:space-x-6 overflow-x-auto w-full md:w-auto pb-2 md:pb-0 scrollbar-hide">
+                    <button onclick="nav.switchTab('summary')" id="btn-summary" class="tab-btn active px-3 py-2 text-sm font-medium text-brand-text hover:text-brand-blue whitespace-nowrap">Overview</button>
+                    <button onclick="nav.switchTab('cashflow')" id="btn-cashflow" class="tab-btn px-3 py-2 text-sm font-medium text-brand-text hover:text-brand-blue whitespace-nowrap">Fund Dynamics</button>
+                    <button onclick="nav.switchTab('demographics')" id="btn-demographics" class="tab-btn px-3 py-2 text-sm font-medium text-brand-text hover:text-brand-blue whitespace-nowrap">Demographics</button>
+                    <button onclick="nav.switchTab('portfolio')" id="btn-portfolio" class="tab-btn px-3 py-2 text-sm font-medium text-brand-text hover:text-brand-blue whitespace-nowrap">Investment Portfolio</button>
+                    <button onclick="nav.switchTab('ai')" id="btn-ai" class="tab-btn px-3 py-2 text-sm font-medium text-brand-text hover:text-brand-blue whitespace-nowrap">AI Strategy</button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        
+        <!-- SECTION 1: EXECUTIVE SUMMARY -->
+        <section id="sec-summary" class="fade-in block">
+            <div class="mb-8 max-w-3xl">
+                <h2 class="text-3xl font-heading font-bold text-brand-blue mb-4">Executive Summary</h2>
+                <p class="text-lg text-brand-text leading-relaxed">
+                    The Trust continues to demonstrate resilience and growth. In the recent fiscal period, we have expanded our active contributor base, optimized our investment portfolio to hedge against inflation, and ensured the prompt payment of benefits to our growing pensioner population. This interactive dashboard provides transparency into our operational and financial metrics.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+                <div class="kpi-card bg-white rounded-b-xl p-6">
+                    <div class="text-2xl mb-2 text-brand-blue">&#128181;</div>
+                    <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wide">Total Assets (AUM)</h3>
+                    <div class="mt-2 flex items-baseline gap-2">
+                        <span class="text-3xl font-bold text-brand-blue">GH¢ 62.5B</span>
+                    </div>
+                    <p class="text-xs text-green-600 mt-1 font-medium">&#9650; 14.2% Growth</p>
+                </div>
+                <div class="kpi-card bg-white rounded-b-xl p-6">
+                    <div class="text-2xl mb-2 text-brand-blue">&#128101;</div>
+                    <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wide">Active Contributors</h3>
+                    <div class="mt-2 flex items-baseline gap-2">
+                        <span class="text-3xl font-bold text-brand-blue">1.95M</span>
+                    </div>
+                    <p class="text-xs text-green-600 mt-1 font-medium">&#9650; 3.5% New Registrations</p>
+                </div>
+                <div class="kpi-card bg-white rounded-b-xl p-6">
+                    <div class="text-2xl mb-2 text-brand-blue">&#128116;</div>
+                    <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wide">Total Pensioners</h3>
+                    <div class="mt-2 flex items-baseline gap-2">
+                        <span class="text-3xl font-bold text-brand-blue">245,300</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1 font-medium">Currently on payroll</p>
+                </div>
+                <div class="kpi-card bg-white rounded-b-xl p-6">
+                    <div class="text-2xl mb-2 text-brand-blue">&#128204;</div>
+                    <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wide">Total Benefits Paid</h3>
+                    <div class="mt-2 flex items-baseline gap-2">
+                        <span class="text-3xl font-bold text-brand-blue">GH¢ 5.2B</span>
+                    </div>
+                    <p class="text-xs text-brand-blue mt-1 font-medium">YTD Disbursed</p>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl p-8 border border-brand-border shadow-sm">
+                <h3 class="text-xl font-bold text-brand-blue mb-4">Strategic Highlights</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <ul class="space-y-4">
+                        <li class="flex items-start">
+                            <span class="text-brand-yellow mr-3 mt-1 text-lg">&#10004;</span>
+                            <p class="text-brand-text text-sm"><strong>Digitalization Drive:</strong> The introduction of the enhanced self-service portal has reduced physical branch visits by 40%, improving member convenience and reducing administrative overhead.</p>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-brand-yellow mr-3 mt-1 text-lg">&#10004;</span>
+                            <p class="text-brand-text text-sm"><strong>Ghana Card Integration:</strong> Over 85% of active members have successfully merged their SSNIT numbers with their Ghana Cards, streamlining identification and claim processing.</p>
+                        </li>
+                    </ul>
+                    <ul class="space-y-4">
+                        <li class="flex items-start">
+                            <span class="text-brand-yellow mr-3 mt-1 text-lg">&#10004;</span>
+                            <p class="text-brand-text text-sm"><strong>SEWA Initiative:</strong> The Self-Employed Enrolment Drive (SEED) campaign successfully onboarded over 120,000 informal sector workers in the past 12 months, expanding the social safety net.</p>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-brand-yellow mr-3 mt-1 text-lg">&#10004;</span>
+                            <p class="text-brand-text text-sm"><strong>Pension Indexation:</strong> Implemented a 15% overall upward adjustment in monthly pensions to help retirees cope with domestic inflation, ensuring sustained purchasing power.</p>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: FUND DYNAMICS -->
+        <section id="sec-cashflow" class="hidden fade-in">
+            <div class="mb-8 max-w-4xl">
+                <h2 class="text-3xl font-heading font-bold text-brand-blue mb-2">Fund Dynamics: Contributions vs. Benefits</h2>
+                <p class="text-brand-text">
+                    A healthy pension scheme relies on a strong ratio of contributions collected to benefits paid out. This section visualizes the financial inflows and outflows over the past five years, demonstrating the Trust's liquidity and operational sustainability.
+                    <br><span class="text-sm font-medium text-brand-yellow mt-2 inline-block px-2 py-1 bg-brand-blue rounded">Interaction: Hover over columns for exact figures (in Millions GH¢).</span>
+                </p>
+            </div>
+            
+            <div class="chart-container">
+                <canvas id="cashflowChart"></canvas>
+            </div>
+
+            <div class="mt-8 bg-brand-light p-6 rounded-lg border border-brand-border">
+                <h4 class="font-bold text-brand-blue mb-2 text-lg">Cash Flow Analysis</h4>
+                <p class="text-sm text-brand-text leading-relaxed">
+                    Despite a growing pensioner population leading to higher benefit payouts year-over-year, aggressive collection strategies, compliance enforcement, and the expansion into the informal sector have ensured that contribution growth consistently outpaces benefit payments. The positive net cashflow is crucial for reinvestment to grow the fund's total assets for future generations.
+                </p>
+            </div>
+        </section>
+
+        <!-- SECTION 3: DEMOGRAPHICS -->
+        <section id="sec-demographics" class="hidden fade-in">
+             <div class="mb-8">
+                <h2 class="text-3xl font-heading font-bold text-brand-blue mb-2">Contributor Demographic Profile</h2>
+                <p class="text-brand-text max-w-3xl">
+                    Analyzing the age distribution of our active workforce is critical for actuarial projections. It helps the Trust anticipate future liabilities and tailor targeted registration campaigns.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2 chart-container h-[400px]">
+                    <canvas id="demoChart"></canvas>
+                </div>
+
+                <div class="flex flex-col gap-4">
+                    <div class="bg-white p-5 rounded-xl border-l-4 border-l-brand-blue border-y-brand-border border-r-brand-border shadow-sm">
+                        <h4 class="font-bold text-brand-blue mb-1">The "Youth Bulge"</h4>
+                        <p class="text-sm text-slate-600">The majority of our active contributors fall within the 25-39 age bracket. This strong base of young workers ensures a high dependency ratio (contributors per pensioner), which is excellent for short-to-medium term fund sustainability.</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl border-l-4 border-l-brand-yellow border-y-brand-border border-r-brand-border shadow-sm">
+                        <h4 class="font-bold text-brand-blue mb-1">Pre-Retirement Cohort</h4>
+                        <p class="text-sm text-slate-600">Members aged 50-59 represent a crucial segment. The Trust is currently running specialized advisory campaigns for this group to ensure they update records and understand their benefit calculations prior to reaching the statutory retirement age of 60.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: INVESTMENT PORTFOLIO -->
+        <section id="sec-portfolio" class="hidden fade-in">
+            <div class="mb-8 max-w-4xl">
+                <h2 class="text-3xl font-heading font-bold text-brand-blue mb-2">Investment Portfolio Allocation</h2>
+                <p class="text-brand-text">
+                    To guarantee the payment of future benefits, surplus funds are invested across a diversified portfolio. Our strategy focuses on capital preservation, optimal yield, and contributing to national economic development.
+                    <br><span class="text-sm font-medium text-brand-yellow mt-2 inline-block px-2 py-1 bg-brand-blue rounded cursor-pointer">Interaction: Click on the donut chart segments to view specific asset class performance.</span>
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center bg-white p-6 rounded-xl border border-brand-border shadow-sm">
+                
+                <div class="chart-container border-none shadow-none !bg-transparent" style="max-height: 400px; height: 350px;">
+                    <canvas id="portfolioChart"></canvas>
+                </div>
+                
+                <div class="bg-brand-light p-6 rounded-xl border border-brand-border h-full flex flex-col justify-center min-h-[250px]">
+                    <h3 class="text-xl font-bold text-brand-blue mb-3 flex items-center gap-2 border-b border-slate-200 pb-2">
+                        <span id="asset-icon" class="text-brand-yellow">&#128202;</span>
+                        <span id="asset-title">Select an Asset Class</span>
+                    </h3>
+                    <div id="asset-content" class="text-base text-brand-text leading-relaxed">
+                        Interact with the chart to the left to explore how the GH¢ 62.5 Billion Total Assets under Management is distributed across Fixed Income, Equities, Real Estate, and Alternative Investments.
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- SECTION 5: AI STRATEGY -->
+        <section id="sec-ai" class="hidden fade-in">
+            <div class="mb-8 max-w-4xl">
+                <h2 class="text-3xl font-heading font-bold text-brand-blue mb-2">Strategic AI Integration: Project Foresight</h2>
+                <p class="text-brand-text">
+                    To safeguard the Trust's future and optimize operational efficiency, SSNIT is proposing a comprehensive Artificial Intelligence roadmap. This strategy focuses on three core pillars: proactive fraud prevention, member service automation, and predictive fund analytics.
+                    <br><span class="text-sm font-medium text-brand-yellow mt-2 inline-block px-2 py-1 bg-brand-blue rounded">Interaction: Click on each pillar below to view projected impact metrics.</span>
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <!-- Pillar 1 -->
+                <div class="bg-white rounded-xl border border-brand-border shadow-sm overflow-hidden cursor-pointer hover:shadow-md transition-shadow" onclick="app.updateAIImpact('fraud')">
+                    <div class="h-2 bg-red-500"></div>
+                    <div class="p-6">
+                        <div class="text-3xl mb-3">&#128373;</div>
+                        <h3 class="text-lg font-bold text-brand-blue mb-2">AI Fraud Detection</h3>
+                        <p class="text-sm text-slate-600 mb-4">Implementing machine learning algorithms to analyze claim patterns, cross-reference biometric data, and flag anomalous payout requests in real-time before disbursement.</p>
+                        <div class="text-xs font-bold text-brand-blue uppercase">View ROI Projection &rarr;</div>
+                    </div>
+                </div>
+                <!-- Pillar 2 -->
+                <div class="bg-white rounded-xl border border-brand-border shadow-sm overflow-hidden cursor-pointer hover:shadow-md transition-shadow" onclick="app.updateAIImpact('service')">
+                    <div class="h-2 bg-brand-yellow"></div>
+                    <div class="p-6">
+                        <div class="text-3xl mb-3">&#129302;</div>
+                        <h3 class="text-lg font-bold text-brand-blue mb-2">Automated Member Services</h3>
+                        <p class="text-sm text-slate-600 mb-4">Deploying a 24/7 localized NLP chatbot integrated into the portal and WhatsApp. Capable of handling statement generation and basic inquiries in multiple local languages.</p>
+                        <div class="text-xs font-bold text-brand-blue uppercase">View ROI Projection &rarr;</div>
+                    </div>
+                </div>
+                <!-- Pillar 3 -->
+                <div class="bg-white rounded-xl border border-brand-border shadow-sm overflow-hidden cursor-pointer hover:shadow-md transition-shadow" onclick="app.updateAIImpact('analytics')">
+                    <div class="h-2 bg-green-600"></div>
+                    <div class="p-6">
+                        <div class="text-3xl mb-3">&#128200;</div>
+                        <h3 class="text-lg font-bold text-brand-blue mb-2">Predictive Fund Analytics</h3>
+                        <p class="text-sm text-slate-600 mb-4">Utilizing deep learning to model macroeconomic variables, demographic shifts, and contribution compliance rates to accurately forecast liquidity needs and optimize asset allocation.</p>
+                        <div class="text-xs font-bold text-brand-blue uppercase">View ROI Projection &rarr;</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Impact Display Area -->
+            <div class="bg-brand-blue text-white rounded-xl p-8 shadow-inner">
+                <div class="flex flex-col md:flex-row items-center gap-8">
+                    <div class="flex-grow">
+                        <h4 id="ai-impact-title" class="text-2xl font-bold text-brand-yellow mb-3">Select a Strategic Pillar</h4>
+                        <p id="ai-impact-desc" class="text-slate-300 leading-relaxed text-lg">
+                            Click on one of the proposed AI initiatives above to view the projected cost savings, efficiency gains, and implementation timeline for the Trust.
+                        </p>
+                    </div>
+                    <div class="w-full md:w-1/3 bg-white/10 rounded-lg p-6 border border-white/20 text-center">
+                        <div class="text-sm text-brand-yellow uppercase tracking-widest font-bold mb-1">Est. Value Realization</div>
+                        <div id="ai-impact-metric" class="text-4xl font-bold text-white">--</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-brand-blue text-white py-8 mt-12 border-t-4 border-brand-yellow">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center text-center md:text-left">
+            <div class="mb-4 md:mb-0">
+                <p class="font-heading font-bold text-lg tracking-wide">SSNIT</p>
+                <p class="text-sm text-slate-300 mt-1">Social Security and National Insurance Trust</p>
+            </div>
+            <div class="text-sm text-slate-400">
+                <p>Interactive Data Representation Prototype &copy; 2026</p>
+                <p class="mt-1 text-xs">Data synthesized for demonstration purposes.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // --- Synthesized Realistic SSNIT Data ---
+        const ssnitData = {
+            cashflow: {
+                labels: ['2021', '2022', '2023', '2024', '2025'],
+                datasets: [
+                    { 
+                        type: 'bar',
+                        label: 'Contributions Collected', 
+                        data: [3100, 3800, 4500, 5800, 7100], 
+                        backgroundColor: '#003b70',
+                        borderRadius: 4
+                    },
+                    { 
+                        type: 'bar',
+                        label: 'Benefits Paid', 
+                        data: [2800, 3200, 3900, 4300, 5200], 
+                        backgroundColor: '#fdb913',
+                        borderRadius: 4
+                    },
+                    { 
+                        type: 'line',
+                        label: 'Net Surplus for Investment', 
+                        data: [300, 600, 600, 1500, 1900], 
+                        borderColor: '#16a34a', // Green
+                        backgroundColor: '#16a34a',
+                        borderWidth: 3,
+                        tension: 0.3,
+                        pointBackgroundColor: '#ffffff'
+                    }
+                ]
+            },
+            demographics: {
+                labels: ['15-24 yrs', '25-34 yrs', '35-44 yrs', '45-54 yrs', '55-59 yrs', '60+ (Voluntary)'],
+                data: [150000, 750000, 620000, 310000, 110000, 10000]
+            },
+            portfolio: {
+                labels: ['Fixed Income', 'Equities', 'Real Estate', 'Alternative Inv.'],
+                data: [65, 20, 12, 3],
+                colors: ['#003b70', '#fdb913', '#64748b', '#38bdf8']
+            },
+            assetInsights: {
+                'Fixed Income': {
+                    title: 'Fixed Income (65%)',
+                    icon: '&#128181;',
+                    text: 'The largest segment of the portfolio, primarily comprising Government of Ghana (GoG) Bonds, Treasury Bills, and highly-rated corporate bonds. This strategy ensures capital preservation, guaranteed minimum yields, and reliable liquidity to meet monthly pension payment obligations.'
+                },
+                'Equities': {
+                    title: 'Equities (20%)',
+                    icon: '&#128200;',
+                    text: 'Investments in listed companies on the Ghana Stock Exchange (GSE) and selected unlisted equities (private equity). Key holdings include major stakes in commercial banks, telecommunications, and manufacturing sectors. Equities act as the primary hedge against long-term inflation.'
+                },
+                'Real Estate': {
+                    title: 'Real Estate (12%)',
+                    icon: '&#127970;',
+                    text: 'Comprises commercial properties (office complexes), retail spaces, and residential developments across prime locations in Ghana. This sector provides steady rental income yields and long-term capital appreciation, anchoring the tangible asset base of the Trust.'
+                },
+                'Alternative Inv.': {
+                    title: 'Alternative Investments (3%)',
+                    icon: '&#128279;',
+                    text: 'A targeted allocation into student hostels, specialized infrastructure projects, and syndicated loans supporting national development. While a smaller percentage, these investments offer higher premium yields and significant socio-economic impact.'
+                }
+            },
+            aiProjections: {
+                'fraud': {
+                    title: 'Fraud Detection & Claim Prevention',
+                    desc: 'By analyzing historical claims and integrating seamlessly with the National Identification Authority (NIA) database via APIs, the AI models are expected to significantly reduce ghost names and fraudulent early claims. Timeline: Phase 1 deployment expected in Q3.',
+                    metric: 'GH¢ 45M/yr'
+                },
+                'service': {
+                    title: 'NLP Customer Service Automation',
+                    desc: 'Automating routine inquiries frees up branch staff to handle complex pension calculations and SEED enrolments. Reduces average query resolution time from 48 hours to under 2 minutes, improving member satisfaction scores.',
+                    metric: '65% Less Volume'
+                },
+                'analytics': {
+                    title: 'Actuarial Deep Learning',
+                    desc: 'Enhances the existing actuarial valuation models. By simulating thousands of economic scenarios (inflation, GDP growth, mortality rates), the Trust can dynamically adjust the fixed-income to equity ratio to preserve capital effectively.',
+                    metric: '+1.5% Yield'
+                }
+            }
+        };
+
+        // --- Chart Configurations ---
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.color = '#475569'; // Slate 600
+
+        const charts = {};
+
+        const app = {
+            init: function() {
+                this.initCashflowChart();
+                this.initDemoChart();
+                this.initPortfolioChart();
+            },
+
+            updateAIImpact: function(pillarKey) {
+                const data = ssnitData.aiProjections[pillarKey];
+                if(data) {
+                    const titleEl = document.getElementById('ai-impact-title');
+                    const descEl = document.getElementById('ai-impact-desc');
+                    const metricEl = document.getElementById('ai-impact-metric');
+                    
+                    titleEl.style.opacity = 0; descEl.style.opacity = 0; metricEl.style.opacity = 0;
+                    
+                    setTimeout(() => {
+                        titleEl.innerText = data.title;
+                        descEl.innerText = data.desc;
+                        metricEl.innerText = data.metric;
+                        
+                        titleEl.style.opacity = 1; descEl.style.opacity = 1; metricEl.style.opacity = 1;
+                    }, 200);
+                }
+            },
+
+            initCashflowChart: function() {
+                const ctx = document.getElementById('cashflowChart').getContext('2d');
+                charts.cashflow = new Chart(ctx, {
+                    data: ssnitData.cashflow,
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: {
+                            legend: { position: 'top', labels: { usePointStyle: true, padding: 15 } },
+                            tooltip: {
+                                backgroundColor: 'rgba(0, 59, 112, 0.95)', // brand-blue
+                                titleFont: { size: 14 },
+                                bodyFont: { size: 13 },
+                                padding: 12,
+                                cornerRadius: 6,
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.dataset.label + ': GH¢ ' + context.parsed.y + ' Million';
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: { 
+                                beginAtZero: true, 
+                                grid: { color: '#e2e8f0', borderDash: [5, 5] },
+                                title: { display: true, text: 'Amount (GH¢ Millions)' }
+                            },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+            },
+
+            initDemoChart: function() {
+                const ctx = document.getElementById('demoChart').getContext('2d');
+                charts.demo = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ssnitData.demographics.labels,
+                        datasets: [{
+                            label: 'Active Contributors',
+                            data: ssnitData.demographics.data,
+                            backgroundColor: '#003b70',
+                            hoverBackgroundColor: '#fdb913',
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: 'rgba(0, 59, 112, 0.95)',
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.parsed.y.toLocaleString() + ' Members';
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: { 
+                                beginAtZero: true, 
+                                grid: { color: '#e2e8f0' },
+                                title: { display: true, text: 'Number of Contributors' },
+                                ticks: {
+                                    callback: function(value) {
+                                        return value / 1000 + 'k'; // Format as thousands
+                                    }
+                                }
+                            },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+            },
+
+            initPortfolioChart: function() {
+                const ctx = document.getElementById('portfolioChart').getContext('2d');
+                charts.portfolio = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ssnitData.portfolio.labels,
+                        datasets: [{
+                            data: ssnitData.portfolio.data,
+                            backgroundColor: ssnitData.portfolio.colors,
+                            borderWidth: 2,
+                            borderColor: '#ffffff',
+                            hoverOffset: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '65%',
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 15, padding: 20 } },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) { return ' ' + context.label + ': ' + context.parsed + '% of Total AUM'; }
+                                }
+                            }
+                        },
+                        onClick: (event, elements) => {
+                            if (elements.length > 0) {
+                                const index = elements[0].index;
+                                const label = charts.portfolio.data.labels[index];
+                                app.updatePortfolioInsight(label);
+                            }
+                        }
+                    }
+                });
+            },
+
+            updatePortfolioInsight: function(assetClass) {
+                const data = ssnitData.assetInsights[assetClass];
+                if(data) {
+                    const contentDiv = document.getElementById('asset-content');
+                    const titleSpan = document.getElementById('asset-title');
+                    const iconSpan = document.getElementById('asset-icon');
+                    
+                    // Simple fade animation
+                    contentDiv.style.opacity = 0;
+                    setTimeout(() => {
+                        titleSpan.innerHTML = data.title;
+                        iconSpan.innerHTML = data.icon;
+                        contentDiv.innerHTML = data.text;
+                        contentDiv.style.opacity = 1;
+                    }, 150);
+                }
+            }
+        };
+
+        // --- Navigation Logic ---
+        const nav = {
+            sections: ['summary', 'cashflow', 'demographics', 'portfolio', 'ai'],
+            
+            switchTab: function(targetId) {
+                // Update buttons
+                this.sections.forEach(sec => {
+                    const btn = document.getElementById(`btn-${sec}`);
+                    if (sec === targetId) {
+                        btn.classList.add('active');
+                    } else {
+                        btn.classList.remove('active');
+                    }
+                });
+
+                // Update content sections
+                this.sections.forEach(sec => {
+                    const el = document.getElementById(`sec-${sec}`);
+                    if (sec === targetId) {
+                        el.classList.remove('hidden');
+                        el.classList.add('block');
+                        
+                        // Fix for Chart.js rendering size issues when un-hidden
+                        window.dispatchEvent(new Event('resize'));
+                    } else {
+                        el.classList.add('hidden');
+                        el.classList.remove('block');
+                    }
+                });
+            }
+        };
+
+        // Initialize App on load
+        document.addEventListener('DOMContentLoaded', () => {
+            app.init();
+            
+            // Add CSS transition for insight text
+            document.getElementById('asset-content').style.transition = "opacity 0.2s ease-in-out";
+            document.getElementById('ai-impact-title').style.transition = "opacity 0.2s ease-in-out";
+            document.getElementById('ai-impact-desc').style.transition = "opacity 0.2s ease-in-out";
+            document.getElementById('ai-impact-metric').style.transition = "opacity 0.2s ease-in-out";
+        });
+
+    </script>
+</body>
+</html>
